@@ -12,18 +12,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install web dependencies & build production bundle
+      - name: Verify pre-built web assets for APK
         run: |
-          npm ci || npm install
-          npm run build
-          rm -rf android-tv/app/src/main/assets
-          mkdir -p android-tv/app/src/main/assets
-          cp -r dist/* android-tv/app/src/main/assets/
+          if [ ! -f "android-tv/app/src/main/assets/index.html" ]; then
+            echo "Error: android-tv/app/src/main/assets/index.html not found."
+            exit 1
+          fi
+          ls -la android-tv/app/src/main/assets/
 
       - name: Setup JDK 17
         uses: actions/setup-java@v4
@@ -36,13 +31,26 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Assemble Universal Android TV APK (Standard WebView)
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_MANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDK_MANAGER" ]; then
+            yes | "$SDK_MANAGER" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Assemble Universal Android TV APK
         working-directory: android-tv
-        run: gradle :app:assembleStandardDebug
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare named APK artifact
+        run: |
+          mkdir -p apk-output
+          cp android-tv/app/build/outputs/apk/debug/app-debug.apk apk-output/Folia-Major-TV.apk
+          ls -lh apk-output/Folia-Major-TV.apk
 
       - name: Upload Folia-Major TV APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Folia-Major-TV-APK
-          path: android-tv/app/build/outputs/apk/standard/debug/*.apk
+          path: apk-output/Folia-Major-TV.apk
           if-no-files-found: error

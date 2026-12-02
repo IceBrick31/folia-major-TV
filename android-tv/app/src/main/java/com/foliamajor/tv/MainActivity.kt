@@ -60,16 +60,17 @@ class MainActivity : AppCompatActivity() {
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
-                    view: WebView,
-                    request: WebResourceRequest
+                    view: WebView?,
+                    request: WebResourceRequest?
                 ): WebResourceResponse? {
-                    return assetLoader.shouldInterceptRequest(request.url)
+                    val uri = request?.url ?: return null
+                    return assetLoader.shouldInterceptRequest(uri)
                 }
 
-                override fun onPageFinished(view: WebView, url: String) {
+                override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     // Inject Capacitor-compatible JS bridge for native Media3 Hi-Res Audio
-                    view.evaluateJavascript(
+                    view?.evaluateJavascript(
                         """
                         window.Capacitor = window.Capacitor || { Plugins: {} };
                         window.Capacitor.Plugins = window.Capacitor.Plugins || {};
@@ -142,8 +143,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_BACK) {
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
             // Forward TV Back button to Folia-Major TV Escape handler (exits immersive PV / closes QR)
             webView.evaluateJavascript(
                 "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));",
@@ -151,7 +152,7 @@ class MainActivity : AppCompatActivity() {
             )
             return true
         }
-        return super.dispatchKeyEvent(event)
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onDestroy() {

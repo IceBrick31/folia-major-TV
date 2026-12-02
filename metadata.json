@@ -1,0 +1,6 @@
+{
+  "name": "Folia-Major TV",
+  "description": "Android TV 发烧级多平台 Hi-Res 音乐中心，支持遥控器空间导航、高/低配画质切换、本地 U盘/NAS 无损流媒体与手机扫码协同遥控。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

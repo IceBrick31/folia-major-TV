@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && ::webView.isInitialized) {
             // Forward TV Back button to Folia-Major TV Escape handler (exits immersive PV / closes QR)
             webView.evaluateJavascript(
                 "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));",
@@ -158,7 +158,9 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         exoPlayer?.release()
         exoPlayer = null
-        webView.destroy()
+        if (::webView.isInitialized) {
+            webView.destroy()
+        }
         super.onDestroy()
     }
 

@@ -50,7 +50,7 @@ jobs:
           gradle --version
           if ! gradle :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee gradle.log; then
             echo "=== EXTRACTING EXACT GRADLE ERROR ==="
-            grep -E "FAILURE:|What went wrong:|> |^e: " gradle.log | head -n 25 | while IFS= read -r line; do
+            grep -v "^> Task " gradle.log | grep -E "^e: |FAILURE:|What went wrong:|Execution failed|Caused by:|error:" | head -n 30 | while IFS= read -r line; do
               echo "::error::$line"
             done
             exit 1

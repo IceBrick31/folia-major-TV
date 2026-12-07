@@ -36,8 +36,10 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
 
       - name: Checkout upstream chthollyphile/folia-major
         uses: actions/checkout@v4
@@ -62,9 +64,11 @@ jobs:
         working-directory: build-upstream/folia-major
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
-          npm install
-          npm install qrcode
+          npm install --no-audit --no-fund
+          npm install qrcode --no-audit --no-fund
           npx vite build
 
       - name: Copy built web dist into folia-tv/dist and sync Capacitor Android
@@ -79,8 +83,7 @@ jobs:
         run: |
           gradle assembleDebug
 
-      - name: Build Signed Release APK (when keystore secrets are configured)
-        if: ${{ secrets.FOLIA_TV_KEYSTORE_BASE64 != '' }}
+      - name: Build Signed Release APK (optional, when keystore secrets are configured)
         working-directory: folia-tv/android
         env:
           FOLIA_TV_KEYSTORE_BASE64: ${{ secrets.FOLIA_TV_KEYSTORE_BASE64 }}
@@ -88,8 +91,12 @@ jobs:
           FOLIA_TV_KEY_ALIAS: ${{ secrets.FOLIA_TV_KEY_ALIAS }}
           FOLIA_TV_KEY_PASSWORD: ${{ secrets.FOLIA_TV_KEY_PASSWORD }}
         run: |
-          echo "$FOLIA_TV_KEYSTORE_BASE64" | base64 --decode > release.keystore
-          FOLIA_TV_KEYSTORE_PATH="$PWD/release.keystore" gradle assembleRelease
+          if [ -n "$FOLIA_TV_KEYSTORE_BASE64" ]; then
+            echo "$FOLIA_TV_KEYSTORE_BASE64" | base64 --decode > release.keystore
+            FOLIA_TV_KEYSTORE_PATH="$PWD/release.keystore" gradle assembleRelease
+          else
+            echo "Keystore secret not configured; skipping Release APK (Debug APK is ready)."
+          fi
 
       - name: Verify APK manifest Leanback declarations
         run: |

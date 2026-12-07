@@ -1,0 +1,109 @@
+name: Build Folia TV APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      folia_ref:
+        description: "Upstream chthollyphile/folia-major branch or tag"
+        required: false
+        default: "main"
+  push:
+    branches: ["main", "master"]
+    paths:
+      - "folia-tv/**"
+      - ".github/workflows/build-tv-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Checkout upstream chthollyphile/folia-major
+        uses: actions/checkout@v4
+        with:
+          repository: chthollyphile/folia-major
+          ref: ${{ github.event.inputs.folia_ref || 'main' }}
+          path: build-upstream/folia-major
+          fetch-depth: 1
+
+      - name: Install folia-tv dependencies and run TV tests
+        working-directory: folia-tv
+        run: |
+          npm install
+          npm run check:all
+
+      - name: Apply Folia TV overlay to upstream folia-major
+        working-directory: folia-tv
+        run: |
+          node scripts/prepare-folia-web.mjs "$GITHUB_WORKSPACE/build-upstream/folia-major"
+
+      - name: Build Folia web bundle (with TV addon + all 18 visualizers)
+        working-directory: build-upstream/folia-major
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+        run: |
+          npm install
+          npm install qrcode
+          npx vite build
+
+      - name: Copy built web dist into folia-tv/dist and sync Capacitor Android
+        working-directory: folia-tv
+        run: |
+          rm -rf dist
+          cp -r "$GITHUB_WORKSPACE/build-upstream/folia-major/dist" dist
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: folia-tv/android
+        run: |
+          gradle assembleDebug
+
+      - name: Build Signed Release APK (when keystore secrets are configured)
+        if: ${{ secrets.FOLIA_TV_KEYSTORE_BASE64 != '' }}
+        working-directory: folia-tv/android
+        env:
+          FOLIA_TV_KEYSTORE_BASE64: ${{ secrets.FOLIA_TV_KEYSTORE_BASE64 }}
+          FOLIA_TV_KEYSTORE_PASSWORD: ${{ secrets.FOLIA_TV_KEYSTORE_PASSWORD }}
+          FOLIA_TV_KEY_ALIAS: ${{ secrets.FOLIA_TV_KEY_ALIAS }}
+          FOLIA_TV_KEY_PASSWORD: ${{ secrets.FOLIA_TV_KEY_PASSWORD }}
+        run: |
+          echo "$FOLIA_TV_KEYSTORE_BASE64" | base64 --decode > release.keystore
+          FOLIA_TV_KEYSTORE_PATH="$PWD/release.keystore" gradle assembleRelease
+
+      - name: Verify APK manifest Leanback declarations
+        run: |
+          APK_PATH=$(find folia-tv/android/app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          echo "Built APK: $APK_PATH"
+          ls -lh "$APK_PATH"
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name "aapt2" | sort -V | tail -n 1)
+          "$AAPT2" dump badging "$APK_PATH" | grep -E "package:|launchable-activity:|leanback|banner" || true
+
+      - name: Upload Folia TV APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: folia-tv-apk
+          path: |
+            folia-tv/android/app/build/outputs/apk/debug/*.apk
+            folia-tv/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

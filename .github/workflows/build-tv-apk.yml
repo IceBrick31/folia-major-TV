@@ -27,11 +27,11 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Setup JDK 17 (Temurin)
+      - name: Setup JDK 21 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "21"
 
       - name: Ensure Android SDK 35 components
         run: |

@@ -38,17 +38,19 @@ class MainActivity : BridgeActivity() {
         applyImmersiveFullscreen()
 
         // Configure WebView for smooth TV playback & visualizers
-        bridge?.webView?.let { webView ->
-            webView.settings.apply {
-                mediaPlaybackRequiresUserGesture = false
-                domStorageEnabled = true
-                databaseEnabled = true
-                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                useWideViewPort = true
-                loadWithOverviewMode = true
+        bridge?.let { capBridge ->
+            capBridge.webView?.let { webView ->
+                webView.settings.apply {
+                    mediaPlaybackRequiresUserGesture = false
+                    domStorageEnabled = true
+                    databaseEnabled = true
+                    mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                    useWideViewPort = true
+                    loadWithOverviewMode = true
+                }
+                webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                webView.webViewClient = FoliaTvBridgeWebViewClient(capBridge)
             }
-            webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            webView.webViewClient = FoliaTvBridgeWebViewClient(bridge)
         }
     }
 

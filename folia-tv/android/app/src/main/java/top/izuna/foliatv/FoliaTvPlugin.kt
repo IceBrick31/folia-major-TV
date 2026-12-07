@@ -139,16 +139,17 @@ class FoliaTvPlugin : Plugin() {
     @PluginMethod
     fun setKeepScreenOn(call: PluginCall) {
         val enabled = call.getBoolean("enabled", true) ?: true
-        activity?.runOnUiThread {
+        val act = activity
+        act?.runOnUiThread {
             if (enabled) {
-                activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             } else {
-                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
         call.resolve()
     }
-
+    
     @PluginMethod
     fun getDiagnostics(call: PluginCall) {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager

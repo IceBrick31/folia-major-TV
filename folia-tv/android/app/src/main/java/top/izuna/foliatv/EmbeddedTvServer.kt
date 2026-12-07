@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicReference
  *  - `/api/remote/state`, `/api/remote/command`, `/api/remote/config`: Live phone <-> TV sync
  *  - `/api/lyric-proxy`: CORS-free native OkHttp relay for QQ/KuGou/AMLL lyrics & covers
  *  - `/api/tv-proxy/{source}/{encodedBase}/...`: CORS-free native relay for self-hosted NetEase/QQ/KuGou APIs
- *  - `/api/tv-local/*`: Local/USB music track list, Range-capable audio streaming, sidecar lyrics & covers
+ *  - `/api/tv-local/...`: Local/USB music track list, Range-capable audio streaming, sidecar lyrics & covers
  */
 class EmbeddedTvServer(
     private val context: Context,
